@@ -9,7 +9,7 @@ repository = "https://github.com/johannesvollmer/lebe"
 documentation = "https://docs.rs/crate/lebe/"
 readme = "README.md"
 license = "BSD-3-Clause"
-keywords = ["endianness", "binary", "io", "byteorder", "endian"]
+keywords = ["endianness", "binary", "io", "byteorder", "endian", "no_std"]
 categories = ["encoding", "filesystem", "algorithms"]
 rust-version = "1.78.0"
 
@@ -27,7 +27,12 @@ proc-macro = false
 maintenance = { status = "actively-developed" }
 
 [features]
+default = ["std"]
+std = ["no_std_io/std"]
 # simd = []
+
+[dependencies]
+no_std_io = { version = "0.6.0", default-features = false }
 
 [dev-dependencies]
 bencher = "0.1.5"
