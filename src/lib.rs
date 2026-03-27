@@ -1,3 +1,5 @@
+#![cfg_attr(not(feature = "std"), no_std)]
+
 #![warn(
     missing_docs, unused,
     trivial_numeric_casts,
@@ -211,45 +213,45 @@ call_single_arg_macro_for_each! {
 /// Also contains the unsafe `bytes` module for reinterpreting values as byte slices and vice versa.
 pub mod io {
     use super::Endian;
-    use std::io::{Read, Write, Result};
+    use no_std_io::io::{Read, Write, Result};
 
     /// Reinterpret values as byte slices and byte slices as values unsafely.
     pub mod bytes {
-        use std::io::{Read, Write, Result};
+        use no_std_io::io::{Read, Write, Result};
 
         /// View this slice of values as a slice of bytes.
         #[inline]
         pub unsafe fn slice_as_bytes<T>(value: &[T]) -> &[u8] {
-            std::slice::from_raw_parts(
+            core::slice::from_raw_parts(
                 value.as_ptr() as *const u8,
-                value.len() * std::mem::size_of::<T>()
+                value.len() * core::mem::size_of::<T>()
             )
         }
 
         /// View this slice of values as a mutable slice of bytes.
         #[inline]
         pub unsafe fn slice_as_bytes_mut<T>(value: &mut [T]) -> &mut [u8] {
-            std::slice::from_raw_parts_mut(
+            core::slice::from_raw_parts_mut(
                 value.as_mut_ptr() as *mut u8,
-                value.len() * std::mem::size_of::<T>()
+                value.len() * core::mem::size_of::<T>()
             )
         }
 
         /// View this reference as a slice of bytes.
         #[inline]
         pub unsafe fn value_as_bytes<T: Sized>(value: &T) -> &[u8] {
-            std::slice::from_raw_parts(
+            core::slice::from_raw_parts(
                 value as *const T as *const u8,
-                std::mem::size_of::<T>()
+                core::mem::size_of::<T>()
             )
         }
 
         /// View this reference as a mutable slice of bytes.
         #[inline]
         pub unsafe fn value_as_bytes_mut<T: Sized>(value: &mut T) ->&mut [u8] {
-            std::slice::from_raw_parts_mut(
+            core::slice::from_raw_parts_mut(
                 value as *mut T as *mut u8,
-                std::mem::size_of::<T>()
+                core::mem::size_of::<T>()
             )
         }
 
