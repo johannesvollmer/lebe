@@ -255,25 +255,25 @@ pub mod io {
 
         /// View this slice as a mutable slice of bytes and write it.
         #[inline]
-        pub unsafe fn write_slice<T>(write: &mut impl Write, value: &[T]) -> Result<()> {
+        pub unsafe fn write_slice<T>(write: &mut (impl Write + ?Sized), value: &[T]) -> Result<()> {
             write.write_all(slice_as_bytes(value))
         }
 
         /// Read a slice of bytes into the specified slice.
         #[inline]
-        pub unsafe fn read_slice<T>(read: &mut impl Read, value: &mut [T]) -> Result<()> {
+        pub unsafe fn read_slice<T>(read: &mut (impl Read + ?Sized), value: &mut [T]) -> Result<()> {
             read.read_exact(slice_as_bytes_mut(value))
         }
 
         /// View this reference as a mutable slice of bytes and write it.
         #[inline]
-        pub unsafe fn write_value<T: Sized>(write: &mut impl Write, value: &T) -> Result<()> {
+        pub unsafe fn write_value<T: Sized>(write: &mut (impl Write + ?Sized), value: &T) -> Result<()> {
             write.write_all(value_as_bytes(value))
         }
 
         /// Read a slice of bytes into the specified reference.
         #[inline]
-        pub unsafe fn read_value<T: Sized>(read: &mut impl Read, value: &mut T) -> Result<()> {
+        pub unsafe fn read_value<T: Sized>(read: &mut (impl Read + ?Sized), value: &mut T) -> Result<()> {
             read.read_exact(value_as_bytes_mut(value))
         }
     }
@@ -344,7 +344,7 @@ pub mod io {
     }
 
     // implement primitive for all types that are implemented by `Read`
-    impl<R: Read + ReadEndian<P>, P: Default> ReadPrimitive<R> for P {}
+    impl<R: Read + ?Sized + ReadEndian<P>, P: Default> ReadPrimitive<R> for P {}
 
 
     /// Offers a prettier versions of reading a primitive number.
@@ -372,7 +372,7 @@ pub mod io {
     /// ```
     /// .
     ///
-    pub trait ReadPrimitive<R: Read + ReadEndian<Self>> : Sized + Default {
+    pub trait ReadPrimitive<R: Read + ?Sized + ReadEndian<Self>> : Sized + Default {
         /// Read this value from the supplied reader. Same as `ReadEndian::read_from_little_endian()`.
         fn read_from_little_endian(read: &mut R) -> Result<Self> {
             read.read_from_little_endian()
@@ -391,7 +391,7 @@ pub mod io {
 
     macro_rules! implement_simple_primitive_write {
         ($type: ident) => {
-            impl<W: Write> WriteEndian<$type> for W {
+            impl<W: Write + ?Sized> WriteEndian<$type> for W {
                 fn write_as_little_endian(&mut self, value: &$type) -> Result<()> {
                     unsafe { bytes::write_value(self, &value.from_current_into_little_endian()) }
                 }
@@ -401,7 +401,7 @@ pub mod io {
                 }
             }
 
-            impl<R: Read> ReadEndian<$type> for R {
+            impl<R: Read + ?Sized> ReadEndian<$type> for R {
                 #[inline]
                 fn read_from_little_endian_into(&mut self, value: &mut $type) -> Result<()> {
                     unsafe { bytes::read_value(self, value)?; }
@@ -429,7 +429,7 @@ pub mod io {
 
     macro_rules! implement_slice_io {
         ($type: ident) => {
-            impl<W: Write> WriteEndian<[$type]> for W {
+            impl<W: Write + ?Sized> WriteEndian<[$type]> for W {
                 fn write_as_little_endian(&mut self, value: &[$type]) -> Result<()> {
                     #[cfg(target_endian = "big")] {
                         for number in value { // TODO SIMD!
@@ -459,7 +459,7 @@ pub mod io {
                 }
             }
 
-            impl<R: Read> ReadEndian<[$type]> for R {
+            impl<R: Read + ?Sized> ReadEndian<[$type]> for R {
                 fn read_from_little_endian_into(&mut self, value: &mut [$type]) -> Result<()> {
                     unsafe { bytes::read_slice(self, value)? };
                     value.convert_little_endian_to_current();
