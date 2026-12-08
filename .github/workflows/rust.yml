@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v4
     - name: Build
       run: cargo build --verbose
     - name: Run tests
@@ -33,7 +33,7 @@ jobs:
     # https://github.com/foresterre/cargo-msrv
 
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
 
       - name: Install foresterre/cargo-msrv
         run: cargo install cargo-msrv
@@ -56,15 +56,15 @@ jobs:
     # https://github.com/cross-rs/cross
 
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
 
-      - name: Install or use cached cross-rs/cross
-        uses: baptiste0928/cargo-install@v1
+      - name: Install cross-rs/cross
+        uses: taiki-e/install-action@v2
         with:
-          crate: cross
+          tool: cross
 
       - name: Cache Cargo Dependencies
-        uses: Swatinem/rust-cache@v1.3.0
+        uses: Swatinem/rust-cache@v2
 
       - name: Start Docker
         run: sudo systemctl start docker
@@ -82,10 +82,10 @@ jobs:
     timeout-minutes: 60
 
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
 
       - name: Cache Cargo Dependencies
-        uses: Swatinem/rust-cache@v1.3.0
+        uses: Swatinem/rust-cache@v2
 
       - name: Add wasm32 Target
         run: rustup target add wasm32-unknown-unknown
@@ -102,10 +102,10 @@ jobs:
     timeout-minutes: 60
 
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
 
       - name: Cache Cargo Dependencies
-        uses: Swatinem/rust-cache@v1.3.0
+        uses: Swatinem/rust-cache@v2
 
       - name: Add thumbv7m Target
         run: rustup target add thumbv7m-none-eabi
