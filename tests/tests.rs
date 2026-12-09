@@ -209,3 +209,64 @@ fn cmp_write_le_slice_u64() {
 
     assert_eq!(write_actual, write_expected);
 }
+
+#[test]
+fn dyn_read_and_write_endian() {
+    fn write_through_dyn(writer: &mut dyn std::io::Write, scalar: u32, tag: u16, values: &[f32]) {
+        writer.write_as_little_endian(&scalar).unwrap();
+        writer.write_as_big_endian(&tag).unwrap();
+        writer.write_as_big_endian(values).unwrap();
+    }
+
+    fn read_through_dyn(reader: &mut dyn std::io::Read, values: &mut [f32]) -> (u32, u16) {
+        let scalar: u32 = reader.read_from_little_endian().unwrap();
+        let tag = u16::read_from_big_endian(reader).unwrap();
+        reader.read_from_big_endian_into(values).unwrap();
+        (scalar, tag)
+    }
+
+    let input_slices = [-1.5_f32, 0.0, 42.25, 1024.5];
+    let mut buf = Vec::new();
+    write_through_dyn(&mut buf, 0x1234_5678, 0xABCD, &input_slices);
+
+    let mut expected = Vec::new();
+    expected.write_u32::<LittleEndian>(0x1234_5678).unwrap();
+    expected.write_u16::<BigEndian>(0xABCD).unwrap();
+    for &v in &input_slices {
+        expected.write_f32::<BigEndian>(v).unwrap();
+    }
+    assert_eq!(buf, expected);
+
+    let mut cursor = std::io::Cursor::new(buf);
+    let mut decoded_slices = [0.0_f32; 4];
+    let (scalar, tag) = read_through_dyn(&mut cursor, &mut decoded_slices);
+    assert_eq!(scalar, 0x1234_5678);
+    assert_eq!(tag, 0xABCD);
+    assert_eq!(decoded_slices, input_slices);
+}
+
+#[test]
+fn generic_unsized_boxed_streams() {
+    fn write_unsized<W: std::io::Write + ?Sized>(writer: &mut W, header: i64, payload: &[u32]) {
+        writer.write_as_little_endian(&header).unwrap();
+        writer.write_as_native_endian(payload).unwrap();
+    }
+
+    fn read_unsized<R: std::io::Read + ?Sized>(reader: &mut R, payload: &mut [u32]) -> i64 {
+        let header = i64::read_from_little_endian(reader).unwrap();
+        reader.read_from_native_endian_into(payload).unwrap();
+        header
+    }
+
+    let mut writer: Box<dyn std::io::Write> = Box::new(Vec::<u8>::new());
+    write_unsized(writer.as_mut(), -0x0102_0304_0506_0708_i64, &[10, 20, 30]);
+
+    let mut raw = Vec::new();
+    write_unsized(&mut raw as &mut dyn std::io::Write, -0x0102_0304_0506_0708_i64, &[10, 20, 30]);
+
+    let mut reader: Box<dyn std::io::Read> = Box::new(std::io::Cursor::new(raw));
+    let mut decoded = [0_u32; 3];
+    let header = read_unsized(reader.as_mut(), &mut decoded);
+    assert_eq!(header, -0x0102_0304_0506_0708_i64);
+    assert_eq!(decoded, [10, 20, 30]);
+}
